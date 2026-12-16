@@ -130,11 +130,12 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
    <li><img class="c" id="m-snowman" alt="雪人 Hime"><div><b><img id="i-carrot" alt="">胡蘿蔔 → 雪人 Hime</b><span>冰凍雪花：10 秒內掃地機器人變成冰塊、可以踩，掉下去會有雪台接住一次。</span></div></li>
    <li><img class="c" id="m-tree" alt="聖誕樹 Hime"><div><b><img id="i-star" alt="">金色星星 → 聖誕樹 Hime</b><span>彩燈磁吸：12 秒內自動把骨頭吸過來，骨頭分數加倍。</span></div></li>
    <li><img class="c" id="m-reindeer" alt="麋鹿 Hime"><div><b><img id="i-berry" alt="">紅鼻莓果 → 麋鹿 Hime</b><span>麋鹿衝天：3 秒內一路往上衝，什麼都撞不倒。</span></div></li>
+   <li><img class="c" id="m-bf" alt="男朋友約克夏"><div><b>男朋友約克夏（特別寶物）</b><span>阿妹看到男朋友會很開心：6 秒內一路往上衝，什麼都撞不倒，男朋友還會陪她一起飛。第 2、4 關各出現一次，第 5 關起隨機出現。</span></div></li>
    <li><img class="c" id="m-santa" alt="聖誕老人 Hime"><div><b><img id="i-sock" alt="">聖誕襪 → 聖誕老人 Hime</b><span>禮物護盾：擋下一次撞擊，掉下去也會被彈回來。</span></div></li>
   </ul>
   <h3>五個關卡</h3>
   <ul class="lvs"><li>雪夜小鎮</li><li>雪松森林</li><li>極光雪原</li><li>星空雲海</li><li>月光銀河</li></ul>
-  <p style="margin-top:8px">每一關都有專屬寶物，越往上平台越窄，掃地機器人也越多。第 5 關起四種寶物隨機出現。</p>
+  <p style="margin-top:8px">每一關都有專屬寶物，越往上平台越窄，掃地機器人也越多。第 5 關起所有寶物（包括男朋友約克夏）都會隨機出現。</p>
   <h3>操作與校正</h3>
   <ul class="pl"><li>手機：左右傾斜手機來移動。開始前會倒數 3 秒，請用平常玩的姿勢拿穩，遊戲會把這個姿勢當成「不動」。</li><li>iPhone 第一次玩會詢問是否允許動作感測，請按「允許」。</li><li>如果 Hime 還是會自己往一邊跑，按暫停再按繼續，就會重新校正。</li><li>不想用傾斜，也可以按住螢幕左邊或右邊；電腦用鍵盤 ← → 鍵。</li></ul>
   <p class="dev" id="devinfo2" style="color:#6a4a3a;text-align:left"></p>
@@ -203,7 +204,7 @@ const COS={
 };
 const ORDER=['snowman','tree','reindeer','santa'];
 const TR={carrot:'snowman',star:'tree',berry:'reindeer',sock:'santa'};
-const TRN={carrot:'胡蘿蔔',star:'金色星星',berry:'紅鼻莓果',sock:'聖誕襪'};
+const TRN={carrot:'胡蘿蔔',star:'金色星星',berry:'紅鼻莓果',sock:'聖誕襪',bf:'男朋友約克夏'};
 const LV=[
  {n:'雪夜小鎮',at:0,sky:['#0f2142','#2c5384'],tr:'carrot',mv:.08,cr:.12,en:0,gf:.06},
  {n:'雪松森林',at:400,sky:['#08221d','#1f5243'],tr:'star',mv:.2,cr:.18,en:.05,gf:.07},
@@ -233,6 +234,7 @@ const SFX={
  fall:()=>tone(620,80,.8,'triangle',.11),
  shield:()=>tone(1300,320,.3,'triangle',.1),
  treasure:()=>[523,659,784,1047].forEach((f,i)=>tone(f,f*1.01,.15,'triangle',.09,i*.07)),
+ love:()=>{[659,784,988,1319,1568].forEach((f,i)=>tone(f,f*1.02,.16,'triangle',.09,i*.08));tone(300,1200,.5,'sine',.06,.4)},
  level:()=>[392,523,659,784,1047].forEach((f,i)=>tone(f,f,.15,'square',.04,i*.09))
 };
 const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
@@ -301,13 +303,13 @@ addEventListener('keydown',e=>{const k=e.key;if(k==='ArrowLeft'||k==='a'||k==='A
 addEventListener('keyup',e=>{const k=e.key;if(k==='ArrowLeft'||k==='a'||k==='A')input.keyL=false;else if(k==='ArrowRight'||k==='d'||k==='D')input.keyR=false});
 
 /* state */
-let st='menu',P,plats=[],bones=[],items=[],foes=[],fx=[],cam=0,groundY=0,genY=0,maxH=0,bonus=0,boneN=0,lvl=0,costume='santa',got=new Set(),shield=false,freezeT=0,magnetT=0,rocketT=0,net=false,invT=0,time=0,trQ=[],lastFoeY=0,dieT=0,cause='',pop=0,menuY=300,menuV=600,lastCam=0;
+let love=false,rkMax=3,st='menu',P,plats=[],bones=[],items=[],foes=[],fx=[],cam=0,groundY=0,genY=0,maxH=0,bonus=0,boneN=0,lvl=0,costume='santa',got=new Set(),shield=false,freezeT=0,magnetT=0,rocketT=0,net=false,invT=0,time=0,trQ=[],lastFoeY=0,dieT=0,cause='',pop=0,menuY=300,menuV=600,lastCam=0;
 const newP=(x,y)=>({x,y,vx:0,vy:0,face:1,sq:0,rot:0,spin:0});
 function mkPlat(x,y,w,type){return{type,x,y,w,alive:true,vx:0,seed:Math.random(),broken:false,by:0,bv:0,br:0,gift:false,gx:0,pop:0,life:0}}
 
 function reset(menu){
  plats=[];bones=[];items=[];foes=[];fx=[];cam=0;lastCam=0;maxH=0;bonus=0;boneN=0;lvl=0;costume='santa';got=new Set(['santa']);
- shield=false;freezeT=magnetT=rocketT=invT=0;net=false;dieT=0;pop=0;
+ shield=false;freezeT=magnetT=rocketT=invT=0;net=false;dieT=0;pop=0;love=false;rkMax=3;
  if(!menu){bg=null;bgPrev=null;bgT=1}
  groundY=LH-70;
  if(menu){
@@ -325,7 +327,7 @@ function reset(menu){
 }
 function buildTrQ(){
  trQ=[];
- for(let i=0;i<4;i++){const a=LV[i].at*10,b=LV[i+1].at*10,k=LV[i].tr;trQ.push({h:a+(b-a)*.28,k},{h:a+(b-a)*.7,k});if(i>=2)trQ.push({h:a+(b-a)*.5,k:'rand'})}
+ for(let i=0;i<4;i++){const a=LV[i].at*10,b=LV[i+1].at*10,k=LV[i].tr;trQ.push({h:a+(b-a)*.28,k},{h:a+(b-a)*.7,k});if(i>=2)trQ.push({h:a+(b-a)*.42,k:'rand'});if(i===1||i===3)trQ.push({h:a+(b-a)*.55,k:'bf'})}
  trQ.sort((x,y)=>x.h-y.h);
  for(let h=LV[4].at*10+1500;h<LV[4].at*10+400000;h+=3500)trQ.push({h,k:'rand'});
 }
@@ -342,7 +344,7 @@ function genUntil(top){
   if(m>30&&rnd()<L.cr){const cw=rnd(56,72),cx=x<LW/2?rnd(LW/2+20,LW-cw/2-6):rnd(cw/2+6,LW/2-20);const c=mkPlat(cx,midY+rnd(-14,14),cw,'c');plats.push(c)}
   if(rnd()<.34)bones.push({x:rnd(20,LW-20),y:midY+rnd(-20,20),ph:rnd(0,6.28),got:false});
   if(L.en>0&&m>120&&lastFoeY-genY>420&&rnd()<L.en){foes.push({x:rnd(40,LW-40),y:midY,by:midY,vx:(rnd()<.5?-1:1)*lerp(40,120,d),ph:rnd(0,6.28),bob:lvAt(m)>=3?18:6,dead:false,dv:0,rot:0});lastFoeY=genY}
-  while(trQ.length&&h>=trQ[0].h){let k=trQ.shift().k;if(k==='rand')k=['carrot','star','berry','sock'][Math.floor(rnd()*4)];items.push({k,p,dx:rnd(-w/4,w/4),x:x,y:genY-38,ph:rnd(0,6.28),got:false})}
+  while(trQ.length&&h>=trQ[0].h){let k=trQ.shift().k;if(k==='rand')k=['carrot','star','berry','sock','bf'][Math.floor(rnd()*5)];items.push({k,p,dx:rnd(-w/4,w/4),x:x,y:genY-38,ph:rnd(0,6.28),got:false})}
  }
 }
 function cleanup(){
@@ -364,10 +366,15 @@ function land(p){
  bounce(v);dust(P.x,p.y);
 }
 function eat(k,x,y){
+ if(k==='bf'){
+  love=true;rocketT=Math.max(rocketT,6);rkMax=rocketT;bonus+=150;floatTxt(x,y-22,'+150');
+  for(let i=0;i<16;i++)addFx({t:'h',x:P.x+rnd(-34,34),y:P.y-40+rnd(-34,34),vx:rnd(-90,90),vy:rnd(-170,-40),g:0,life:1.1,max:1.1,r:rnd(5,9),c:['#ff4d8d','#ff8fb8','#ff2e63'][i%3]});
+  SFX.love();buzz([30,40,30,40,60]);toast('看到男朋友了！','阿妹好開心：6 秒內一路往上衝，什麼都撞不倒',TIC.bf,2600);return;
+ }
  const c=TR[k];costume=c;got.add(c);pop=1;setBg(c);burst(P.x,P.y-36,'#ffffff',16);
  if(c==='snowman'){freezeT=10;net=true}
  else if(c==='tree')magnetT=12;
- else if(c==='reindeer')rocketT=3;
+ else if(c==='reindeer'){rocketT=Math.max(rocketT,3);rkMax=rocketT}
  else shield=true;
  bonus+=100;floatTxt(x,y-22,'+100');burst(P.x,P.y-36,'#ffd23f',26);SFX.treasure();buzz([20,30,40]);
  toast('換裝！'+COS[c].n,COS[c].sk+'：'+COS[c].sd,SP[c].d,2600);
@@ -393,7 +400,7 @@ function update(dt){
  P.rot+=(P.vx/MAXV*.16-P.rot)*Math.min(1,dt*10);
  P.sq=Math.max(0,P.sq-dt*6);pop=Math.max(0,pop-dt*2.5);
  const py=P.y;
- if(rocketT>0){rocketT-=dt;P.vy=-1400;if(rocketT<=0){rocketT=0;P.vy=-720}}
+ if(rocketT>0){rocketT-=dt;P.vy=-1400;if(rocketT<=0){rocketT=0;love=false;P.vy=-720}}
  else P.vy=Math.min(P.vy+G*(st==='menu'?.7:1)*dt,1500);
  P.y+=P.vy*dt;
  for(const p of plats){
@@ -458,7 +465,8 @@ function floatTxt(x,y,s){addFx({t:'t',x,y,vx:0,vy:-60,g:0,life:.85,max:.85,s})}
 function updFx(dt){
  bgT=Math.min(1,bgT+dt/1.1);
  if(st==='play'){
-  if(rocketT>0)for(let i=0;i<3;i++)addFx({t:'s',x:P.x+rnd(-14,14),y:P.y+rnd(-4,8),vx:rnd(-30,30),vy:rnd(150,350),g:0,life:.5,max:.5,r:rnd(2.5,5),c:['#ffd23f','#ff5a5a','#ffffff'][i]});
+  if(rocketT>0&&love){for(let i=0;i<2;i++)addFx({t:'h',x:P.x+rnd(-16,16),y:P.y+rnd(-4,8),vx:rnd(-40,40),vy:rnd(140,300),g:0,life:.6,max:.6,r:rnd(4,7),c:['#ff4d8d','#ff8fb8'][i]})}
+  else if(rocketT>0)for(let i=0;i<3;i++)addFx({t:'s',x:P.x+rnd(-14,14),y:P.y+rnd(-4,8),vx:rnd(-30,30),vy:rnd(150,350),g:0,life:.5,max:.5,r:rnd(2.5,5),c:['#ffd23f','#ff5a5a','#ffffff'][i]});
   if(freezeT>0&&rnd()<.25)addFx({t:'s',x:P.x+rnd(-40,40),y:P.y-36+rnd(-40,40),vx:0,vy:rnd(-20,20),g:0,life:.6,max:.6,r:rnd(2,4),c:'#d6f3ff'});
  }
  for(const f of fx){f.vy+=f.g*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.life-=dt}
@@ -469,6 +477,7 @@ function updFx(dt){
 function rr(c,x,y,w,h,r){r=Math.min(r,w/2,h/2);c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
 function circ(c,x,y,r){c.moveTo(x+r,y);c.arc(x,y,r,0,Math.PI*2)}
 function sparkle(c,x,y,r,col){c.fillStyle=col;c.beginPath();c.moveTo(x,y-r*1.6);c.quadraticCurveTo(x,y,x+r*1.6,y);c.quadraticCurveTo(x,y,x,y+r*1.6);c.quadraticCurveTo(x,y,x-r*1.6,y);c.quadraticCurveTo(x,y,x,y-r*1.6);c.fill()}
+function heart(c,x,y,r,col){c.fillStyle=col;c.beginPath();c.moveTo(x,y+r*.9);c.bezierCurveTo(x-r*1.6,y-r*.1,x-r*.9,y-r*1.4,x,y-r*.5);c.bezierCurveTo(x+r*.9,y-r*1.4,x+r*1.6,y-r*.1,x,y+r*.9);c.fill()}
 function bone(c,x,y,r){c.save();c.translate(x,y);c.rotate(r);c.beginPath();c.rect(-8,-3.2,16,6.4);circ(c,-9,-3.6,4.2);circ(c,-9,3.6,4.2);circ(c,9,-3.6,4.2);circ(c,9,3.6,4.2);c.lineWidth=3;c.strokeStyle='#a8743a';c.stroke();c.fillStyle='#fff1d6';c.fill();c.restore()}
 function treasure(c,k,x,y,s){
  c.save();c.translate(x,y);c.scale(s,s);c.lineJoin='round';c.lineCap='round';
@@ -486,6 +495,20 @@ function treasure(c,k,x,y,s){
   c.fillStyle='rgba(255,255,255,.85)';c.beginPath();c.ellipse(-4,-3,3,2,-.6,0,7);c.fill();
   c.strokeStyle='#6b4a2a';c.lineWidth=2;c.beginPath();c.moveTo(0,-9);c.lineTo(1,-14);c.stroke();
   c.fillStyle='#3fae5a';c.beginPath();c.ellipse(5,-12,6,3,-.5,0,7);c.fill();
+ }else if(k==='bf'){
+  c.fillStyle='#3d4656';c.beginPath();c.moveTo(-14,-4);c.lineTo(-12,-23);c.lineTo(-2,-11);c.closePath();c.moveTo(14,-4);c.lineTo(12,-23);c.lineTo(2,-11);c.closePath();c.fill();
+  c.fillStyle='#e8b07a';c.beginPath();c.moveTo(-11.5,-8);c.lineTo(-10.5,-18);c.lineTo(-5,-11);c.closePath();c.moveTo(11.5,-8);c.lineTo(10.5,-18);c.lineTo(5,-11);c.closePath();c.fill();
+  c.fillStyle='#d8975a';c.beginPath();c.ellipse(0,1,15.5,14.5,0,0,7);c.fill();
+  c.fillStyle='#525c6e';c.beginPath();c.ellipse(0,-9,10,6,0,0,7);c.fill();
+  c.fillStyle='#2e7dd7';c.beginPath();c.moveTo(-6,-15);c.lineTo(-1,-12.5);c.lineTo(-6,-10);c.closePath();c.moveTo(6,-15);c.lineTo(1,-12.5);c.lineTo(6,-10);c.closePath();c.fill();c.beginPath();c.arc(0,-12.5,1.8,0,7);c.fill();
+  c.fillStyle='#f3c995';c.beginPath();c.ellipse(0,6,8.5,6.8,0,0,7);c.fill();
+  c.fillStyle='#16181d';c.beginPath();c.arc(-5.6,-.5,2.7,0,7);c.arc(5.6,-.5,2.7,0,7);c.fill();
+  c.fillStyle='#fff';c.beginPath();c.arc(-4.7,-1.5,.9,0,7);c.arc(6.5,-1.5,.9,0,7);c.fill();
+  c.fillStyle='#16181d';c.beginPath();c.ellipse(0,3.6,2.8,2,0,0,7);c.fill();
+  c.strokeStyle='#16181d';c.lineWidth=1.2;c.beginPath();c.moveTo(-3.4,7);c.quadraticCurveTo(-1.7,9,0,7.2);c.quadraticCurveTo(1.7,9,3.4,7);c.stroke();
+  c.fillStyle='#ff6b9a';c.beginPath();c.ellipse(0,9.6,1.8,1.4,0,0,7);c.fill();
+  c.fillStyle='#2e7dd7';c.beginPath();c.moveTo(0,15);c.lineTo(-7,11.5);c.lineTo(-7,18.5);c.closePath();c.moveTo(0,15);c.lineTo(7,11.5);c.lineTo(7,18.5);c.closePath();c.fill();c.fillStyle='#1d5fae';c.beginPath();c.arc(0,15,2.2,0,7);c.fill();
+  heart(c,15,-17,5,'#ff4d8d');
  }else{
   c.fillStyle='#d8213a';rr(c,-8,-8,13,18,3);c.fill();rr(c,-8,2,22,11,5.5);c.fill();
   c.fillStyle='#1f8a4c';rr(c,8,2,6,11,3);c.fill();
@@ -635,6 +658,7 @@ function drawPlayer(){
  const dw=66*(st==='menu'?1.55:1)*(1+pop*.22),dh=dw*sp.h/sp.w,sx=(1+.12*P.sq)*P.face,sy=1-.14*P.sq+clamp(-P.vy/14000,0,.06);
  const cy=P.y-36;
  if(shield){ctx.save();const g=ctx.createRadialGradient(P.x,cy,20,P.x,cy,50);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(255,240,200,.28)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(P.x,cy,50,0,7);ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle='#ffd23f';ctx.stroke();ctx.setLineDash([10,9]);ctx.lineDashOffset=-time*40;ctx.strokeStyle='#e8263c';ctx.lineWidth=4;ctx.beginPath();ctx.arc(P.x,cy,46,0,7);ctx.stroke();ctx.restore()}
+ if(love&&rocketT>0&&st==='play'){const sd=P.x<LW/2?1:-1,bx=P.x+sd*64,by=P.y-44+Math.sin(time*6)*7;treasure(ctx,'bf',bx,by,2.1);heart(ctx,P.x+sd*32,P.y-78+Math.sin(time*5)*5,6+Math.sin(time*9)*1.6,'#ff4d8d')}
  const xs=[P.x];if(P.x<40)xs.push(P.x+LW);if(P.x>LW-40)xs.push(P.x-LW);
  for(const x of xs){
   ctx.save();ctx.translate(x,P.y-dh/2*sy);ctx.rotate(P.rot+(st==='dying'?P.spin:0));ctx.scale(sx,sy);
@@ -648,6 +672,7 @@ function drawFx(){
   ctx.globalAlpha=clamp(f.life/f.max,0,1);
   if(f.t==='t'){ctx.font=`900 18px ${FONT}`;ctx.textAlign='center';ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle='rgba(40,10,10,.65)';ctx.strokeText(f.s,f.x,f.y);ctx.fillStyle='#fff3c4';ctx.fillText(f.s,f.x,f.y)}
   else if(f.t==='s')sparkle(ctx,f.x,f.y,f.r,f.c);
+  else if(f.t==='h')heart(ctx,f.x,f.y,f.r,f.c);
   else if(f.t==='c'){ctx.fillStyle=f.c;ctx.fillRect(f.x-f.r/2,f.y-f.r/2,f.r,f.r)}
   else{ctx.fillStyle=f.c;ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,7);ctx.fill()}
  }
@@ -676,9 +701,9 @@ function hud(){
  const s=Math.floor(maxH/10)+bonus;if(s!==hudS){hudS=s;$('sc').textContent=s}
  if(boneN!==hudB){hudB=boneN;$('bn').textContent=boneN}
  if(lvl!==hudL){hudL=lvl;$('lvc').textContent=`第 ${lvl+1} 關 · ${LV[lvl].n}`}
- const a=[];if(st==='play'){if(rocketT>0)a.push(['reindeer','麋鹿衝天',rocketT/3]);if(freezeT>0)a.push(['snowman','冰凍雪花',freezeT/10]);if(magnetT>0)a.push(['tree','彩燈磁吸',magnetT/12]);if(shield)a.push(['santa','禮物護盾',1])}
+ const a=[];if(st==='play'){if(rocketT>0)a.push(love?['bf','戀愛衝刺',rocketT/rkMax]:['reindeer','麋鹿衝天',rocketT/rkMax]);if(freezeT>0)a.push(['snowman','冰凍雪花',freezeT/10]);if(magnetT>0)a.push(['tree','彩燈磁吸',magnetT/12]);if(shield)a.push(['santa','禮物護盾',1])}
  const k=a.map(x=>x[0]).join();
- if(k!==skKey){skKey=k;skEl.innerHTML=a.map(x=>`<div class="sk"><img src="${SP[x[0]].d}" alt=""><span>${x[1]}</span><i><b></b></i></div>`).join('')}
+ if(k!==skKey){skKey=k;skEl.innerHTML=a.map(x=>`<div class="sk"><img src="${SP[x[0]]?SP[x[0]].d:TIC[x[0]]}" alt=""><span>${x[1]}</span><i><b></b></i></div>`).join('')}
  a.forEach((x,i)=>{const b=skEl.children[i]&&skEl.children[i].querySelector('b');if(b)b.style.width=(x[2]*100).toFixed(1)+'%'});
  const show=st==='play'&&!input.seen;$('tl').hidden=$('tr').hidden=!show;
 }
@@ -686,8 +711,8 @@ let tT=0;
 function toast(t,s,img,ms){$('tt').textContent=t;$('ts').textContent=s||'';$('ts').hidden=!s;const ti=$('ti');if(img){ti.src=img;ti.hidden=false}else ti.hidden=true;const el=$('toast');el.classList.remove('show');void el.offsetWidth;el.classList.add('show');clearTimeout(tT);tT=setTimeout(()=>el.classList.remove('show'),ms||2200)}
 function levelToast(i){
  const L=LV[i];
- if(i<4)toast(`第 ${i+1} 關 · ${L.n}`,`這關的寶物是${TRN[L.tr]}，吃了會變成${COS[TR[L.tr]].n}`,TIC[L.tr],3000);
- else toast(`第 5 關 · ${L.n}`,'四種寶物都會隨機出現，掃地機器人也更多了',TIC.star,3000);
+ if(i<4)toast(`第 ${i+1} 關 · ${L.n}`,`這關的寶物是${TRN[L.tr]}，吃了會變成${COS[TR[L.tr]].n}`+(i===1||i===3?'，還會遇到男朋友約克夏':''),TIC[L.tr],3000);
+ else toast(`第 5 關 · ${L.n}`,'所有寶物都會隨機出現，包括男朋友約克夏，掃地機器人也更多了',TIC.star,3000);
  if(i>0){SFX.level();buzz(30)}
 }
 function hideToast(){clearTimeout(tT);$('toast').classList.remove('show')}
@@ -746,9 +771,10 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)return;if(
 
 /* treasure icons for the ui */
 const TIC={};
-for(const k of['carrot','star','berry','sock']){const c=document.createElement('canvas');c.width=c.height=72;const x=c.getContext('2d');treasure(x,k,36,38,2);TIC[k]=c.toDataURL()}
+for(const k of['carrot','star','berry','sock','bf']){const c=document.createElement('canvas');c.width=c.height=72;const x=c.getContext('2d');treasure(x,k,36,38,2);TIC[k]=c.toDataURL()}
 for(const k of ORDER){$('m-'+k).src=SP[k].d}
 for(const k in TIC){const el=$('i-'+k);if(el)el.src=TIC[k]}
+$('m-bf').src=TIC.bf;
 
 function resize(){const r=cv.getBoundingClientRect();if(!r.width)return;DPR=Math.min(devicePixelRatio||1,2.5);cv.width=Math.round(r.width*DPR);cv.height=Math.round(r.height*DPR);S=r.width/LW;LH=r.height/S;if(st==='menu')reset(true)}
 const ro=new ResizeObserver(resize);ro.observe(cv);
