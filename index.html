@@ -254,13 +254,13 @@ const DEV=(()=>{
  return{iOS:iPhone||iPad,android,fold,mobile:iPhone||iPad||android,name};
 })();
 if(DEV.android){try{navigator.userAgentData&&navigator.userAgentData.getHighEntropyValues(['model']).then(v=>{if(v&&v.model){DEV.name=v.model+(DEV.fold?'（展開）':'');showDev()}}).catch(()=>{})}catch(e){}}
-const TILT_FULL=30,DEAD=3;
+const TILT_FULL=24,DEAD=2.5,CURVE=1.5;
 const T={f:null,r:[1,0],base:0,gain:1,cal:false,collect:false,samples:[],mode:''};
 const input={seen:false,keyL:false,keyR:false,tL:false,tR:false,asked:false,granted:false,hinted:false};
 function onOri(e){
  if(e.beta==null||e.gamma==null)return;
  const b=e.beta*D2R,g=e.gamma*D2R,cb=Math.cos(b),u=[-Math.sin(g)*cb,Math.sin(b),Math.cos(g)*cb];
- T.f=T.f?T.f.map((v,i)=>v+(u[i]-v)*.3):u.slice();
+ T.f=T.f?T.f.map((v,i)=>v+(u[i]-v)*.2):u.slice();
  input.seen=true;
  if(T.collect&&T.samples.length<400)T.samples.push(u);
 }
@@ -273,7 +273,7 @@ function calibrate(){
  const m=[0,0,0];for(const u of s)for(let i=0;i<3;i++)m[i]+=u[i]/s.length;
  const ip=Math.hypot(m[0],m[1]);
  const mn=Math.hypot(m[0],m[1],m[2])||1;
- if(ip>(DEV.fold?.2:.3)){T.r=[m[1]/ip,-m[0]/ip];T.mode='gravity';T.gain=1/clamp(Math.abs(m[2])/mn,.5,1)}
+ if(ip>(DEV.fold?.2:.3)){T.r=[m[1]/ip,-m[0]/ip];T.mode='gravity';T.gain=1}
  else{T.r=scrRight();T.mode='screen';T.gain=1}
  T.base=lateral(m,T.r);T.f=m.slice();T.cal=true;T.samples=[];
 }
@@ -290,7 +290,7 @@ const manual=()=>input.keyL||input.keyR||input.tL||input.tR;
 function targetVX(){
  const k=((input.keyR||input.tR)?1:0)-((input.keyL||input.tL)?1:0);
  if(k)return k*MAXV;
- if(T.cal&&T.f){let t=(lateral(T.f,T.r)-T.base)*T.gain;t=Math.abs(t)<DEAD?0:t-Math.sign(t)*DEAD;return clamp(t/TILT_FULL,-1,1)*MAXV}
+ if(T.cal&&T.f){let t=(lateral(T.f,T.r)-T.base)*T.gain;t=Math.abs(t)<DEAD?0:t-Math.sign(t)*DEAD;const k=clamp(Math.abs(t)/TILT_FULL,0,1);return Math.sign(t)*Math.pow(k,CURVE)*MAXV}
  return 0;
 }
 const ptrs=new Map();
@@ -394,7 +394,7 @@ function update(dt){
  }
  if(st==='menu'){const c=ORDER[Math.floor(time/3)%4];if(c!==costume){costume=c;pop=1;setBg(c)}}
  const tv=st==='menu'?0:targetVX();
- P.vx+=(tv-P.vx)*Math.min(1,dt*(manual()?9:14));
+ P.vx+=(tv-P.vx)*Math.min(1,dt*(manual()?9:10));
  P.x+=P.vx*dt;if(P.x<0)P.x+=LW;else if(P.x>LW)P.x-=LW;
  if(Math.abs(P.vx)>40)P.face=P.vx>0?1:-1;
  P.rot+=(P.vx/MAXV*.16-P.rot)*Math.min(1,dt*10);
